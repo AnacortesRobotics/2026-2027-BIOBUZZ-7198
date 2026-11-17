@@ -15,16 +15,16 @@ public class LimelightTest extends OpMode {
 
     @Override
     public void init() {
-        limelight = new Limelight(hardwareMap, telemetry);
-        limelight.update();
-        new Trigger(()-> gamepad1.a).onTrue(new InstantCommand(()->limelight.screenshot()));
-        CommandScheduler.getInstance().registerSubsystem(limelight);
+//        limelight = new Limelight(hardwareMap, telemetry);
+//        limelight.update();
+//        new Trigger(()-> gamepad1.a).onTrue(new InstantCommand(()->limelight.screenshot()));
+//        CommandScheduler.getInstance().registerSubsystem(limelight);
     }
 
     @Override
     public void loop() {
-        limelight.detectTags();
-        CommandScheduler.getInstance().run();
+//        limelight.detectTags();
+//        CommandScheduler.getInstance().run();
     }
 
 
