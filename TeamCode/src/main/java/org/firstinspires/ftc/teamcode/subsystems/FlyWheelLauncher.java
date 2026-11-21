@@ -1,9 +1,6 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.*;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.commands.*;
 
@@ -14,61 +11,40 @@ public class FlyWheelLauncher implements Subsystem {
     DcMotorEx launcher;
     double position;
     Telemetry telemetry;
+    CRServo loadingServo;
     public FlyWheelLauncher(HardwareMap hMap, Telemetry telemetry){
         launcher = hMap.get(DcMotorEx.class, "launcher");
-        launcher.setDirection(DcMotorSimple.Direction.REVERSE);
+        launcher.setDirection(DcMotorSimple.Direction.FORWARD);
         launcher.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         launcher.setTargetPosition(0);
-        launcher.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-        launcher.setVelocityPIDFCoefficients(2.1, .104, 0, 8.6);// origional numbers P: 1.0176 I: 0.1076 D:0 F: 10.176
+        launcher.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        launcher.setVelocityPIDFCoefficients(1.73835, .163835, 0, 16.3835);// original numbers P: 1.63835 I: 0.163835 D:0 F: 16.3835
         launcher.setPositionPIDFCoefficients(31);
+        loadingServo = hMap.get(CRServo.class, "loading");
         this.telemetry = telemetry;
     }
 
-    public Command goToPoint(IntSupplier point){
-        return new FunctionalCommand(
-                ()->{launcher.setTargetPosition(point.getAsInt());
-                    launcher.setPower(0.9);},
-                ()-> {},
-                (interrupted)->{/*launcher.setPower(0);*/},
-                ()-> launcher.isBusy(),
-                this).setInterruptable(false);
-    }
 
-    public Command launch(){
-        return goToPoint(()->{
-            return launcher.getCurrentPosition() + (int)(103.4*2);
-        });
-    }
 
-    public Command positionOff(){
-        return new InstantCommand(()->{launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        launcher.setPower(1);});
-    }
-
-    public Command positionOn(){
-        return new InstantCommand(()->{launcher.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-            launcher.setPower(1);});
-    }
-
-    public Command resetMotor(){
-        return new InstantCommand( ()-> {
-            launcher.setPower(0);
-            launcher.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-            launcher.setTargetPosition(0);
-            launcher.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-        } );
-    }
 
     public void telemetryData(){
-        telemetry.addData("launcher pos", launcher.getCurrentPosition());
-        telemetry.addData("launcher degrees", launcher.getCurrentPosition() + (int)(103.8*2));
+        telemetry.addData("launcher velocity", launcher.getVelocity());
     }
 
-    public Command fire(){
-        return new SequentialCommandGroup(new InstantCommand(()->launcher.setPower(1), this),/*probably will need changing*/
-                new InstantCommand(()->new Trigger(()->getDegrees() < 200 && getDegrees() > 180).
-                        onTrue(new InstantCommand(()->{launcher.setPower(.3); })), this));
+    public Command loadLauncher(){
+        return new InstantCommand(()-> loadingServo.setPower(1));
+    }
+
+    public Command reverseLoading(){
+        return new InstantCommand(()-> loadingServo.setPower(-0.8));
+    }
+
+    public Command stopLoading(){
+        return new InstantCommand(()-> loadingServo.setPower(0));
+    }
+
+    public double launcherVelocity(){
+        return launcher.getVelocity();
     }
 
     public Command stopMotor(){
@@ -80,7 +56,7 @@ public class FlyWheelLauncher implements Subsystem {
     }
 
     public Command chargeLauncher(double power) {
-        return new InstantCommand(() -> launcher.setPower(power));
+        return new InstantCommand(() -> launcher.setVelocity(power));
     }
 
     @Override
