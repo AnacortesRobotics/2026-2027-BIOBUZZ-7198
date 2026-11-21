@@ -7,10 +7,11 @@ import org.firstinspires.ftc.teamcode.commands.InstantCommand;
 import org.firstinspires.ftc.teamcode.commands.Subsystem;
 
 public class Intake implements Subsystem {
+
     private DcMotor intake;
 
 
-    public Intake(HardwareMap hMap, Telemetry telemetry){
+    public Intake(HardwareMap hMap, Telemetry telemetry) {
         intake = hMap.get(DcMotor.class, "intake");
         intake.setDirection(DcMotorSimple.Direction.FORWARD);
 
@@ -24,8 +25,8 @@ public class Intake implements Subsystem {
         return new InstantCommand(()->intake.setPower(-1));
     }
 
-    public Command stopIntake(){
-        return new InstantCommand(()->{ setIntakePower(0);});
+    public Command stopIntake() {
+        return new InstantCommand(()->setIntakePower(0), this);
     }
 
     private void setIntakePower(double power) {

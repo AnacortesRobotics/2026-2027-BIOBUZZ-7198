@@ -18,6 +18,8 @@ public class HoldCommand extends Command{
     private Mecanum drivetrain;
     private Foresight follower;
 
+    DrivePowers powers;
+
     public HoldCommand(Pose pose, ButterflyChassis chassis, Mecanum drivetrain, ForesightConfig config) {
         follower = new Foresight(config);
         holdPose = pose;
@@ -38,7 +40,7 @@ public class HoldCommand extends Command{
         double deltaTime = 0;
         if (previousNanoTime != 0L) deltaTime = (nanoTime - previousNanoTime) / 1e9;
 
-        DrivePowers powers = follower.calculateHold(drivetrain, holdPose, chassis.motionState, false, deltaTime);
+        powers = follower.calculateHold(drivetrain, holdPose, chassis.motionState, false, deltaTime);
         chassis.mecanumDrive(powers.forward(), -powers.strafe(), powers.turn());
 
         previousNanoTime = nanoTime;
@@ -47,6 +49,11 @@ public class HoldCommand extends Command{
     @Override
     public boolean isFinished() {
         return false;
+    }
+
+    @Override
+    public String toString() {
+        return "hold:" + holdPose.toString() + "\n" + powers;
     }
 
 }

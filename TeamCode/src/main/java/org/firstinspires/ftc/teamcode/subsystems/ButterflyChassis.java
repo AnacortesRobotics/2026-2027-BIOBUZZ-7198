@@ -13,17 +13,21 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 import org.firstinspires.ftc.robotcore.external.navigation.UnnormalizedAngleUnit;
 import org.firstinspires.ftc.teamcode.commands.Command;
+import org.firstinspires.ftc.teamcode.commands.FunctionalCommand;
 import org.firstinspires.ftc.teamcode.commands.InstantCommand;
 import org.firstinspires.ftc.teamcode.commands.Subsystem;
+import org.firstinspires.ftc.teamcode.controllers.PIDController;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.CustomLocalizer;
 
 import java.util.Locale;
+import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 public class ButterflyChassis implements Subsystem {
 
-    public final double ROBOT_WIDTH = 15.625;
-    public final double ROBOT_LENGTH = 15.25;
+    public final double ROBOT_WIDTH = 14.25;  // for 1st chassis : 15.6
+    public final double ROBOT_LENGTH = 15.25;  // for 1st chassis : 16.4
 
     public DcMotor leftFront;
     public DcMotor rightFront;
@@ -41,6 +45,8 @@ public class ButterflyChassis implements Subsystem {
 
     private Telemetry telemetry;
     public GoBildaPinpointDriver odo;
+
+    public PIDController pidRotate = new PIDController(0.03, 0, 0, true);
 
     public ButterflyChassis(HardwareMap hMap, Telemetry telemetry) {
 
@@ -63,7 +69,7 @@ public class ButterflyChassis implements Subsystem {
 
         globalDistanceUnit = Constants.localizerConfig.globalDistanceUnit.get();
         odo = hMap.get(GoBildaPinpointDriver.class, Constants.localizerConfig.name.get());
-        odo.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_SWINGARM_POD);
+        odo.setEncoderResolution(Constants.localizerConfig.podType.get());
         odo.setOffsets(Constants.localizerConfig.xPodOffset.get(),
                 Constants.localizerConfig.yPodOffset.get(),
                 Constants.localizerConfig.offsetUnits.get());
@@ -141,6 +147,18 @@ public class ButterflyChassis implements Subsystem {
         telemetry.addData("target heading", targetHeading);
     }
 
+//    public Command driveTo(Pose2D pose) {
+//        PIDController forward = new PIDController(1, 0 ,0, false);
+//        PIDController strafe = new PIDController(1, 0 ,0, false);
+//        return new FunctionalCommand(()->{
+//            forward.setTarget(pose.getX(DistanceUnit.INCH));
+//            strafe.setTarget(pose.getY(DistanceUnit.INCH));},
+//            ()->{mecanumDrive(forward.update(odo.getPosX(DistanceUnit.INCH)),
+//                    strafe.update(), );}
+//        )
+
+//    }
+
     public void setServoPosition(double position) {
         leftServo.setPosition(position);
         rightServo.setPosition(position);
@@ -184,13 +202,41 @@ public class ButterflyChassis implements Subsystem {
         motionState = MotionState.ofVelocity(pose, velocity);
     }
 
+    //-12, +-16
+
+    private double getAngleFromPoint(Pose2D target) {
+        double xDif = target.getX(DistanceUnit.INCH) - odo.getPosX(DistanceUnit.INCH);
+        double yDif = target.getY(DistanceUnit.INCH) - odo.getPosY(DistanceUnit.INCH);
+        return Math.atan2(yDif, xDif) * 180 / Math.PI;
+    }
+
+    public Command autoTurn(DoubleSupplier forward, DoubleSupplier strafe, Supplier<Pose2D> target) {
+        return new FunctionalCommand(()->{},
+                ()->{
+                    double targetAngle = getAngleFromPoint(target.get());
+                    if (targetAngle - odo.getHeading(AngleUnit.DEGREES) > 180) {
+                        targetAngle -= 360;
+                    } else if (targetAngle - odo.getHeading(AngleUnit.DEGREES) < -180) {
+                        targetAngle += 360;
+                    }
+                    pidRotate.setTarget(targetAngle);
+                    mecanumDriveFieldCentric(forward.getAsDouble(), strafe.getAsDouble(),
+                            -pidRotate.update(odo.getHeading(AngleUnit.DEGREES)));
+                },
+                (interrupted)->{},
+                ()->false,
+                this).setInterruptable(true);
+    }
+
     @Override
     public void periodic() {
         updateOdo();
         String data = String.format(Locale.US, "{X: %.3f, Y: %.3f, H: %.3f}", odo.getPosition().getX(DistanceUnit.INCH), odo.getPosition().getY(DistanceUnit.INCH), odo.getPosition().getHeading(AngleUnit.DEGREES));
         telemetry.addData("True Position (Raw odo values)", data);
-//        telemetry.addData("Target point", pidForward.getTarget() + ", " + pidHorizontal.getTarget() + ", " + pidRotate.getTarget());
         telemetry.addData("Max speed", maxSpeed);
+        telemetry.addData("Rotate PID output", pidRotate.update(odo.getHeading(AngleUnit.DEGREES)));
+        telemetry.addData("Rotate PID target", pidRotate.getTarget());
+        telemetry.addData("Get angle from point", getAngleFromPoint(new Pose2D(DistanceUnit.INCH, 0,0, AngleUnit.DEGREES, 0)));
     }
 
 }

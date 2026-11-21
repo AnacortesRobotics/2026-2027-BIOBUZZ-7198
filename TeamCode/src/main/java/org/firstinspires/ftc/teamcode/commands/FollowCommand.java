@@ -22,6 +22,8 @@ public class FollowCommand extends Command {
     private Mecanum drivetrain;
     private Foresight follower;
 
+    DrivePowers powers;
+
     public FollowCommand(Path path, ButterflyChassis chassis, Mecanum drivetrain, ForesightConfig config) {
         follower = new Foresight(config);
         this.path = path;
@@ -43,8 +45,10 @@ public class FollowCommand extends Command {
         double deltaTime = 0;
         if (previousNanoTime != 0L) deltaTime = (nanoTime - previousNanoTime) / 1e9;
 
-        DrivePowers powers = follower.calculatePath(drivetrain, pathTracker, chassis.motionState, deltaTime);
+        powers = follower.calculatePath(drivetrain, pathTracker, chassis.motionState, deltaTime);
         chassis.mecanumDrive(powers.forward(), -powers.strafe(), powers.turn());
+
+        // chassis.mecanumDrive(powers.strafe(), powers.forward(), powers.turn());
 
         previousNanoTime = nanoTime;
     }
@@ -52,6 +56,11 @@ public class FollowCommand extends Command {
     @Override
     public boolean isFinished() {
         return pathTracker.done();
+    }
+
+    @Override
+    public String toString() {
+        return "follow:" + pathTracker.endPose().toString() + "\n" + powers;
     }
 
 }
