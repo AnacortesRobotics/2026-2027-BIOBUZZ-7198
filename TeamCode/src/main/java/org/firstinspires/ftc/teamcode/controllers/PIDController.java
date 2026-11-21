@@ -32,7 +32,7 @@ public class PIDController {
 
     public double update(double current) {
         double error = target - current;
-        double deltaTime = System.currentTimeMillis() - lastTime;
+        double deltaTime = System.nanoTime() - lastTime;
         double derivative;
 
         if (lastTime != 0) {
@@ -43,7 +43,7 @@ public class PIDController {
         }
 
         lastError = error;
-        lastTime = System.currentTimeMillis();
+        lastTime = System.nanoTime();
 
         double rotateInvert = 1;
 

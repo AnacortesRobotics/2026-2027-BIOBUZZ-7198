@@ -57,4 +57,8 @@ public class SequentialCommandGroup extends Command {
         return currentIndex == commands.size();
     }
 
+    @Override
+    public String toString(){
+        return commands.get(currentIndex).toString();
+    }
 }

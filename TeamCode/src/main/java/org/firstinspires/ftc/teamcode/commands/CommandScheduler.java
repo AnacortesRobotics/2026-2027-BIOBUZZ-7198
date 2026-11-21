@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode.commands;
 
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+
 import java.util.*;
 
 public class CommandScheduler {
@@ -213,5 +215,9 @@ public class CommandScheduler {
         defaultButtonLoop.clear();
     }
 
-
+    public void printCommandData(Telemetry telemetry){
+        for (Command command : activeCommands){
+            telemetry.addLine(command.toString());
+        }
+    }
 }

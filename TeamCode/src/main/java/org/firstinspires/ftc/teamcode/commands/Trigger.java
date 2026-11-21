@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.commands;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 
 public class Trigger implements BooleanSupplier {
@@ -11,6 +14,9 @@ public class Trigger implements BooleanSupplier {
 
     private final BooleanSupplier condition;
     private final EventLoop loop;
+
+    private int currentIndex = 0;
+    private List<Command> commands = new ArrayList<>();
 
     public Trigger(BooleanSupplier condition) {
         this.loop = CommandScheduler.getInstance().getDefaultButtonLoop();
@@ -94,6 +100,26 @@ public class Trigger implements BooleanSupplier {
                     }
                 })
         );
+        return this;
+    }
+
+    public Trigger flipFlop(Command... commandsToAdd) {
+        commands.addAll(Arrays.asList(commandsToAdd));
+        addBinding((previous, current) -> {
+            if (!previous && current) {
+                if (!commands.isEmpty()) {
+                    try {
+                        commands.get(currentIndex).cancel();
+                    } catch(Throwable ignored) {}
+                    if (currentIndex + 1 < commands.size()) {
+                        currentIndex++;
+                    } else {
+                        currentIndex = 0;
+                    }
+                }
+                CommandScheduler.getInstance().schedule(commands.get(currentIndex));
+            }
+        });
         return this;
     }
 

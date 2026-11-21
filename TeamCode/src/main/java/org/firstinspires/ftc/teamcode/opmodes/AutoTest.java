@@ -5,11 +5,10 @@ import com.pedropathing.revhub.drivetrains.Mecanum;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
-import org.firstinspires.ftc.teamcode.ValueTurnover;
 import org.firstinspires.ftc.teamcode.commands.*;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.api.PoseFactory;
-import com.pedropathing.math.Pose;
+
 import static com.pedropathing.api.Paths.*;
 
 import org.firstinspires.ftc.teamcode.subsystems.ButterflyChassis;
@@ -43,10 +42,10 @@ public class AutoTest extends OpMode {
                     new HoldCommand(p.of(-24 + chassis.ROBOT_WIDTH, -48, 90), chassis, new Mecanum(hardwareMap, Constants.drivetrainConfig), Constants.foresightConfig),
                     new WaitCommand(2000)),
                 new FollowCommand(line(p.of(-24 + chassis.ROBOT_WIDTH, -48, 90), p.of(-48, -56, 240)).linear(p.of(-36, 48, 90), p.of(-48, -56, 240)),
-                    chassis, new Mecanum(hardwareMap, Constants.drivetrainConfig), Constants.foresightConfig),
-                new FollowCommand(path(line(p.of(-48, -56, 240), p.of(-62, -56, 240)).constant((4*Math.PI)/3),
-                        line(p.of(-62, -56, 240), p.of(-72+ chassis.ROBOT_WIDTH/2, -58, 270)).linear((4*Math.PI)/3, (3*Math.PI/2))),
-                        chassis, new Mecanum(hardwareMap, Constants.drivetrainConfig), Constants.slowForesightConfig)
+                    chassis, new Mecanum(hardwareMap, Constants.drivetrainConfig), Constants.foresightConfig)
+//                new FollowCommand(path(line(p.of(-48, -56, 240), p.of(-62, -56, 240)).constant((4*Math.PI)/3),
+//                        line(p.of(-62, -56, 240), p.of(-72+ chassis.ROBOT_WIDTH/2, -58, 270)).linear((4*Math.PI)/3, (3*Math.PI/2))),
+//                        chassis, new Mecanum(hardwareMap, Constants.drivetrainConfig), Constants.slowForesightConfig)
         )
     );
 

@@ -21,7 +21,7 @@ public class Launcher implements Subsystem {
         launcher.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         launcher.setTargetPosition(0);
         launcher.setMode(DcMotor.RunMode.RUN_TO_POSITION);
-        launcher.setVelocityPIDFCoefficients(2.1, .104, 0, 8.6);// origional numbers P: 1.0176 I: 0.1076 D:0 F: 10.176
+        launcher.setVelocityPIDFCoefficients(2.1, .104, 0, 8);// origional numbers P: 1.0176 I: 0.1076 D:0 F: 10.176
         launcher.setPositionPIDFCoefficients(31);
         this.telemetry = telemetry;
     }
@@ -29,7 +29,7 @@ public class Launcher implements Subsystem {
     public Command goToPoint(IntSupplier point){
         return new FunctionalCommand(
                 ()->{launcher.setTargetPosition(point.getAsInt());
-                    launcher.setPower(0.9);},
+                    launcher.setPower(0.84);},
                 ()-> {},
                 (interrupted)->{/*launcher.setPower(0);*/},
                 ()-> launcher.isBusy(),
@@ -91,6 +91,10 @@ public class Launcher implements Subsystem {
 //    private double getDegrees(){
 //        return (360/145.1*launcher.getCurrentPosition());
 //    }
+
+    private void chargeLauncher(){
+        launcher.setPower(1);//value should be tuned
+    }
 
 
     @Override
