@@ -1,8 +1,5 @@
 package org.firstinspires.ftc.teamcode.opmodes;
 
-import android.provider.Settings;
-import com.bylazar.telemetry.PanelsTelemetry;
-import com.bylazar.telemetry.TelemetryManager;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -16,7 +13,6 @@ import org.firstinspires.ftc.teamcode.subsystems.ButterflyChassis;
 import java.util.List;
 import org.firstinspires.ftc.teamcode.commands.CommandScheduler;
 import org.firstinspires.ftc.teamcode.commands.InstantCommand;
-import org.firstinspires.ftc.teamcode.commands.SequentialCommandGroup;
 import org.firstinspires.ftc.teamcode.commands.Trigger;
 import org.firstinspires.ftc.teamcode.subsystems.*;
 
@@ -28,7 +24,8 @@ public class BiobuzzTeleOp extends OpMode {
     FlyWheelLauncher launcher;
     TransferSystem transfer;
     ButterflyChassis chassis;
-    TelemetryManager panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
+//    TelemetryManager panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
+    private double launcherPower = 1820;
 
 
     private List<LynxModule> hubs;
@@ -41,32 +38,43 @@ public class BiobuzzTeleOp extends OpMode {
         intake = new Intake(hardwareMap, telemetry);
         launcher = new FlyWheelLauncher(hardwareMap, telemetry);
         transfer = new TransferSystem(hardwareMap, telemetry);
+        chassis = new ButterflyChassis(hardwareMap, telemetry);
         hubs = hardwareMap.getAll(LynxModule.class);
         for (LynxModule module : hubs) {
             module.setBulkCachingMode(LynxModule.BulkCachingMode.MANUAL);
         }
 
+        CommandScheduler.getInstance().registerSubsystem(intake, launcher, transfer, chassis);
 
-//        intake = new Intake(hardwareMap, telemetry);
-//        launcher = new Launcher(hardwareMap, telemetry);
-//        transfer = new TransferSystem(hardwareMap, telemetry);
-        chassis = new ButterflyChassis(hardwareMap, telemetry);
+        Command targetAngle = launcher.autoTurn(()->rotateTarget, ()->chassis.getPose());
 
-        CommandScheduler.getInstance().registerSubsystem(/*intake, launcher, transfer,*/ chassis);
-
-        Command targetAngle = chassis.autoTurn(()->gamepad1.left_stick_x, ()->gamepad1.left_stick_y,
-                ()->new Pose2D(DistanceUnit.INCH, 0,0, AngleUnit.DEGREES, 0));
-                //()->rotateTarget);
+        Command launch = new SequentialCommandGroup(launcher.resetLoading(), transfer.loadLauncher(),
+                new WaitCommand(500), transfer.stopTransfer(), launcher.loadLauncher());
 
         new Trigger(()->gamepad1.a).onTrue(intake.startIntake());
         new Trigger(()->gamepad1.b).onTrue(intake.stopIntake());
-
-        new Trigger(()->gamepad2.a).onTrue(launcher.chargeLauncher(1900));
+        new Trigger(()->gamepad1.y).onTrue(intake.reverseIntake());
+        new Trigger(()->gamepad1.x).flipFlop(intake.flowerUp(), intake.flowerDown());
+        new Trigger(()->gamepad2.a).onTrue(launcher.chargeLauncher(launcherPower));
+        new Trigger(()->gamepad2.dpad_left).onTrue(new InstantCommand(()->launcherPower += 40));
+        new Trigger(()->gamepad2.dpad_right).onTrue(new InstantCommand(()->launcherPower -= 40));
         new Trigger(()->gamepad2.b).onTrue(launcher.stopMotor());
         new Trigger(()->gamepad2.y).onTrue(transfer.loadLauncher());
-        new Trigger(()->gamepad2.x).onTrue(transfer.stopTransfer()).onTrue(launcher.stopLoading());
+        new Trigger(()->gamepad2.x).onTrue(transfer.stopTransfer());
         new Trigger(()->gamepad2.left_bumper).onTrue(launcher.loadLauncher());
-        new Trigger(()-> gamepad2.right_bumper).onTrue(launcher.reverseLoading());
+        new Trigger(()->gamepad2.dpad_down).onTrue(transfer.reverseTransfer());
+        new Trigger(()->gamepad2.dpad_up).onTrue(launcher.resetLoading());
+        new Trigger(()->gamepad2.dpad_left).onTrue(launcher.blockTransfer());
+
+        new Trigger(()->intake.getAmps() > 2).onTrue(transfer.loadLauncher()).onFalse(
+                new SequentialCommandGroup(new WaitCommand(250), transfer.stopTransfer()));
+
+        new Trigger(()->gamepad1.dpad_up).onTrue(launcher.turnTurret(45, ()->chassis.getPose()));
+        new Trigger(()->gamepad1.dpad_left).onTrue(launcher.turnTurret(110, ()->chassis.getPose()));
+        new Trigger(()->gamepad1.dpad_down).onTrue(launcher.turnTurret(180, ()->chassis.getPose()));
+        new Trigger(()->gamepad1.dpad_right).onTrue(launcher.turnTurret(240, ()->chassis.getPose()));
+
+
 //        new Trigger(()->gamepad1.a && !intake.intakeUp).onTrue(intake.startIntake());
 //        new Trigger(()->gamepad1.b).onTrue(intake.stopIntake());
 //        new Trigger(()->gamepad1.dpad_down).onTrue(intake.intakeDown());
@@ -86,13 +94,6 @@ public class BiobuzzTeleOp extends OpMode {
                 }
                 }));
 
-//        new Trigger(()->gamepad2.a).onTrue(launcher.launch());
-//        new Trigger(()->gamepad2.b).onTrue(launcher.resetMotor());
-//        new Trigger(()->gamepad2.x).onTrue(launcher.fixLauncher());
-//        new Trigger(()->gamepad2.dpad_up && !intake.intakeUp).onTrue(transfer.loadLauncher());
-//        new Trigger(()->gamepad2.dpad_down && !intake.intakeUp).onTrue(transfer.reverseTransfer());
-//        new Trigger(()->gamepad2.y).onTrue(transfer.stopTransfer());
-
         chassis.setDefaultCommand(new InstantCommand(()->{chassis.mecanumDriveFieldCentric(
                 gamepad1.left_stick_x, gamepad1.left_stick_y, gamepad1.right_stick_x);}, chassis));
     }
@@ -107,8 +108,8 @@ public class BiobuzzTeleOp extends OpMode {
         for (LynxModule module : hubs) {
             module.clearBulkCache();
         }
-        panelsTelemetry.addData("launcher velocity", launcher.launcherVelocity());
-        panelsTelemetry.update(telemetry);
+//        panelsTelemetry.addData("launcher velocity", launcher.launcherVelocity());
+//        panelsTelemetry.update(telemetry);
         CommandScheduler.getInstance().run();
     }
 

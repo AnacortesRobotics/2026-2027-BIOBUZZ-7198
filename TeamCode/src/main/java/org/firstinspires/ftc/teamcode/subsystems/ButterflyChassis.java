@@ -21,6 +21,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import org.firstinspires.ftc.teamcode.pedro.CustomLocalizer;
 
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -46,7 +47,7 @@ public class ButterflyChassis implements Subsystem {
     private Telemetry telemetry;
     public GoBildaPinpointDriver odo;
 
-    public PIDController pidRotate = new PIDController(0.03, 0, 0, true);
+    public PIDController pidRotate = new PIDController(0.036, 0, 0, true);
 
     public ButterflyChassis(HardwareMap hMap, Telemetry telemetry) {
 
@@ -59,8 +60,8 @@ public class ButterflyChassis implements Subsystem {
         rightBack = hMap.get(DcMotor.class, "backRight");
         rightBack.setDirection(DcMotor.Direction.FORWARD);
 
-//        leftServo = hMap.get(Servo.class, "leftServo");
-//        rightServo = hMap.get(Servo.class, "rightServo");
+        leftServo = hMap.get(Servo.class, "leftServo");
+        rightServo = hMap.get(Servo.class, "rightServo");
 
         leftFront.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         leftBack.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -93,8 +94,8 @@ public class ButterflyChassis implements Subsystem {
                     pose.y(),
                     AngleUnit.RADIANS,
                     pose.heading()
-            )
-    );}
+            ));
+    }
 
     public void mecanumDrive(double forward, double strafe, double rotate) {
         double lfPower = (forward + strafe - rotate) * scaleSpeed;
@@ -156,7 +157,7 @@ public class ButterflyChassis implements Subsystem {
 //            ()->{mecanumDrive(forward.update(odo.getPosX(DistanceUnit.INCH)),
 //                    strafe.update(), );}
 //        )
-
+//
 //    }
 
     public void setServoPosition(double position) {
@@ -165,11 +166,13 @@ public class ButterflyChassis implements Subsystem {
     }
 
     public Command dropWheels() {
-        isTankDrive = true; return new InstantCommand(()->setServoPosition(1), this);
+        isTankDrive = true; return new InstantCommand(()->{leftServo.setPosition(.16);
+        rightServo.setPosition(.22);}, this);
     }
 
     public Command raiseWheels() {
-        isTankDrive = false; return new InstantCommand(()->setServoPosition(0), this);
+        isTankDrive = false; return new InstantCommand(()->{leftServo.setPosition(.44);
+        rightServo.setPosition(.5);}, this);
     }
 
     public Pose2D getPose() {
@@ -202,7 +205,7 @@ public class ButterflyChassis implements Subsystem {
         motionState = MotionState.ofVelocity(pose, velocity);
     }
 
-    //-12, +-16
+//    -12, +-16
 
     private double getAngleFromPoint(Pose2D target) {
         double xDif = target.getX(DistanceUnit.INCH) - odo.getPosX(DistanceUnit.INCH);
@@ -219,13 +222,17 @@ public class ButterflyChassis implements Subsystem {
                     } else if (targetAngle - odo.getHeading(AngleUnit.DEGREES) < -180) {
                         targetAngle += 360;
                     }
-                    pidRotate.setTarget(targetAngle);
+                    pidRotate.setTarget(targetAngle < 0 ? targetAngle + 180 : targetAngle - 180);
                     mecanumDriveFieldCentric(forward.getAsDouble(), strafe.getAsDouble(),
                             -pidRotate.update(odo.getHeading(AngleUnit.DEGREES)));
                 },
                 (interrupted)->{},
                 ()->false,
                 this).setInterruptable(true);
+    }
+
+    public BooleanSupplier isTankDrive() {
+        return ()->isTankDrive;
     }
 
     @Override

@@ -111,13 +111,13 @@ public class Trigger implements BooleanSupplier {
                     try {
                         commands.get(currentIndex).cancel();
                     } catch(Throwable ignored) {}
+                    CommandScheduler.getInstance().schedule(commands.get(currentIndex));
                     if (currentIndex + 1 < commands.size()) {
                         currentIndex++;
                     } else {
                         currentIndex = 0;
                     }
                 }
-                CommandScheduler.getInstance().schedule(commands.get(currentIndex));
             }
         });
         return this;
